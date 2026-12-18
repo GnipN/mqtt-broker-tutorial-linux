@@ -1,6 +1,17 @@
 services:
   mosquitto:
     image: eclipse-mosquitto
+    # Run a copy of the broker binary instead of /usr/sbin/mosquitto.
+    # On Ubuntu hosts with rootless Docker, the host AppArmor profile for
+    # /usr/sbin/mosquitto applies inside the container: it blocks reading
+    # /mosquitto/config and stops Docker from signalling (stopping) the broker.
+    # The profile matches by path, so a copy at another path runs without it.
+    command:
+      - sh
+      - -c
+      - |
+        [ -x /usr/local/bin/mosquitto ] || cp /usr/sbin/mosquitto /usr/local/bin/mosquitto
+        exec /usr/local/bin/mosquitto -c /mosquitto/config/mosquitto.conf
     volumes:
       - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
       - ./mosquitto/data:/mosquitto/data/
